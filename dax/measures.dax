@@ -1,0 +1,34 @@
+// All measures live in the GuestNights table.
+
+Guest Nights = SUM ( GuestNights[GuestNights] )                                         // #,0
+Guest Nights (M) = DIVIDE ( [Guest Nights], 1000000 )                                    // 0.0
+
+// Average nights per selected year, so the seasonal chart reads the same for one year or many
+Nights per Year (M) = DIVIDE ( [Guest Nights (M)], DISTINCTCOUNT ( GuestNights[Year] ) ) // 0.00
+
+// Average annual nights in the selection compared with 2019, the last pre-pandemic year
+Change vs 2019 =
+VAR Years   = DISTINCTCOUNT ( GuestNights[Year] )
+VAR PerYear = DIVIDE ( [Guest Nights], Years )
+VAR Base    = CALCULATE ( [Guest Nights], REMOVEFILTERS ( DimYear ), DimYear[Year] = 2019 )
+RETURN DIVIDE ( PerYear, Base ) - 1                                                      // 0.0%
+
+// Guests from abroad as a share of nights where origin is known
+International Share =
+DIVIDE (
+    CALCULATE ( [Guest Nights], GuestNights[Market] = "International" ),
+    CALCULATE ( [Guest Nights], GuestNights[Market] <> "Not stated" )
+)                                                                                         // 0.0%
+
+// Same, but ignores the Year slicer so the yearly trend line always shows 2015–2025
+International Share Trend = CALCULATE ( [International Share], REMOVEFILTERS ( DimYear ) ) // 0.0%
+
+Summer Share = DIVIDE ( CALCULATE ( [Guest Nights], GuestNights[MonthNo] IN { 6, 7, 8 } ), [Guest Nights] )      // 0.0%
+Winter Share = DIVIDE ( CALCULATE ( [Guest Nights], GuestNights[MonthNo] IN { 12, 1, 2, 3 } ), [Guest Nights] )  // 0.0%
+
+// Share of a region's nights that fall in each calendar month (heatmap)
+Month Share =
+DIVIDE (
+    [Guest Nights],
+    CALCULATE ( [Guest Nights], REMOVEFILTERS ( GuestNights[MonthNo], GuestNights[MonthName], GuestNights[Month] ) )
+)                                                                                         // 0.0%
